@@ -135,3 +135,19 @@ for i in range(0, 1000):
     
     print(f"Test {i}: AC")
 ```
+
+## 异或哈希
+
+```cpp
+uint64_t splitmix64(uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+const uint64_t SALT = rng();
+inline uint64_t hash_val(uint64_t x) {
+    return splitmix64(x ^ SALT);
+}
+```
