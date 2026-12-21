@@ -334,52 +334,7 @@ html[data-theme="dark"] .main .profile .profile_inner {
     font-family: inherit !important;
 }
 
-/* 2. 绑定 .chroma 容器的 Monokai 经典荧光色精准狙击 */
-/* 关键字（如 int, return, for, if, class, template 等） -> 经典荧光粉红 */
-.post-content .chroma .k,
-.post-content .chroma .kc,
-.post-content .chroma .kd,
-.post-content .chroma .kn,
-.post-content .chroma .kp,
-.post-content .chroma .kr,
-.post-content .chroma .nt {
-    color: #f92672 !important;
-}
-
-/* 数据类型与类名（如 vector, string, std, void 等） -> 亮青色 */
-.post-content .chroma .kt,
-.post-content .chroma .nc,
-.post-content .chroma .no {
-    color: #66d9ef !important;
-}
-
-/* 函数名（如 main, push_back, solve 等） -> 荧光黄绿 */
-.post-content .chroma .nf,
-.post-content .chroma .fm {
-    color: #a6e22e !important;
-}
-
-/* 字符串（如双引号里的内容） -> 暖黄色 */
-.post-content .chroma .s,
-.post-content .chroma .s1,
-.post-content .chroma .s2 {
-    color: #e6db74 !important;
-}
-
-/* 数字（如 0, 100） -> 紫罗兰色 */
-.post-content .chroma .m,
-.post-content .chroma .mi,
-.post-content .chroma .mf {
-    color: #ae81ff !important;
-}
-
-/* 注释 -> 灰色斜体 */
-.post-content .chroma .c,
-.post-content .chroma .c1,
-.post-content .chroma .ch {
-    color: #75715e !important;
-    font-style: italic !important;
-}
+/* Monokai 完整语法高亮已拆分到 assets/css/extended/chroma.css（由 hugo gen chromastyles --style=monokai 生成） */
 
 
 /* ========================================= */
@@ -941,31 +896,13 @@ html[data-theme="dark"] .intro-panel {
         overflow-x: visible !important;
     }
 
-    .post-content pre.chroma .k,
-    .post-content pre.chroma .kc,
-    .post-content pre.chroma .kd,
-    .post-content pre.chroma .kn,
-    .post-content pre.chroma .kp,
-    .post-content pre.chroma .kr,
-    .post-content pre.chroma .nt,
-    .post-content pre.chroma .nf,
-    .post-content pre.chroma .fm,
-    .post-content pre.chroma .nc,
-    .post-content pre.chroma .no,
-    .post-content .chroma .s,
-    .post-content .chroma .s1,
-    .post-content .chroma .s2,
-    .post-content .chroma .m,
-    .post-content .chroma .mi,
-    .post-content .chroma .mf,
-    .post-content .chroma .c,
-    .post-content .chroma .c1,
-    .post-content .chroma .ch {
+    .post-content .chroma span {
         color: #1a1a1a !important;
     }
 
     .post-content .chroma .c,
     .post-content .chroma .c1,
+    .post-content .chroma .cm,
     .post-content .chroma .ch {
         font-style: italic !important;
         color: #888 !important;
