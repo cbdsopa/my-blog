@@ -10,13 +10,14 @@
 /* LineNumbersTable */ .chroma .lnt { white-space:pre;-webkit-user-select:none;user-select:none;margin-right:0.4em;padding:0 0.4em 0 0.4em;color:#7f7f7f }
 /* LineNumbers */ .chroma .ln { white-space:pre;-webkit-user-select:none;user-select:none;margin-right:0.4em;padding:0 0.4em 0 0.4em;color:#7f7f7f }
 /* Line */ .chroma .line { display:flex; }
-/* Keyword */ .chroma .k { color:#66d9ef }
-/* KeywordConstant */ .chroma .kc { color:#66d9ef }
-/* KeywordDeclaration */ .chroma .kd { color:#66d9ef }
+/* Keyword */ .chroma .k { color:#f92672 }
+/* KeywordConstant */ .chroma .kc { color:#ae81ff }
+/* KeywordDeclaration */ .chroma .kd { color:#f92672 }
 /* KeywordNamespace */ .chroma .kn { color:#f92672 }
-/* KeywordPseudo */ .chroma .kp { color:#66d9ef }
-/* KeywordReserved */ .chroma .kr { color:#66d9ef }
+/* KeywordPseudo */ .chroma .kp { color:#f92672 }
+/* KeywordReserved */ .chroma .kr { color:#f92672 }
 /* KeywordType */ .chroma .kt { color:#66d9ef }
+/* NameLabel */ .chroma .nl { color:#f8f8f2 }
 /* NameAttribute */ .chroma .na { color:#a6e22e }
 /* NameClass */ .chroma .nc { color:#a6e22e }
 /* NameConstant */ .chroma .no { color:#66d9ef }
