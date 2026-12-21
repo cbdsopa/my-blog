@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>发布文章 · cbdsopa's blog</title>
+  <link rel="icon" href="/my-blog/favicon.svg" type="image/svg+xml" />
+  <link id="hljs-theme" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/monokai.min.css" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8f9fb;
+      --surface-hover: #f0f2f5;
+      --text: #1f2328;
+      --text-secondary: #59636e;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --accent: #111827;
+      --accent-text: #ffffff;
+      --accent-hover: #27272a;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --radius: 10px;
+      --mono: "Consolas", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #1d1e20;
+      --surface: #2e2e33;
+      --surface-2: #252629;
+      --surface-hover: #38383f;
+      --text: #e6e6e8;
+      --text-secondary: #a1a1aa;
+      --border: #3f3f46;
+      --border-strong: #52525b;
+      --accent: #f4f4f5;
+      --accent-text: #18181b;
+      --accent-hover: #e4e4e7;
+      --danger: #f87171;
+      --danger-bg: rgba(185, 28, 28, 0.16);
+      --success: #4ade80;
+      --success-bg: rgba(21, 128, 61, 0.18);
+      --warn: #fbbf24;
+      --warn-bg: rgba(180, 83, 9, 0.18);
+      --shadow: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      height: 52px;
+      padding: 0 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .status-dot.connected { background: var(--success); }
+    .status-dot.error { background: var(--danger); }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--border);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+    }
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .btn-icon {
+      width: 32px;
+      padding: 0;
+    }
+
+    /* Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 264px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+    .sidebar.collapsed {
+      display: none;
+    }
+
+    .sidebar-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sidebar-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .input, .select {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input:focus, .select:focus {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .post-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .post-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: background-color 0.12s ease;
+    }
+    .post-item:hover {
+      background: var(--surface-hover);
+    }
+    .post-item.active {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+    .post-item-name {
+      font-weight: 500;
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .post-item-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-empty {
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .sidebar-foot {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Main editor column */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Front Matter Card */
+    .meta-panel {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      flex-shrink: 0;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.5fr) minmax(160px, 1.1fr) minmax(190px, 1.1fr) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .meta-row-2 {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr minmax(180px, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-label button {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .field-label button:hover {
+      color: var(--text);
+    }
+
+    .inline-check {
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-2);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+    .inline-check input {
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+      max-height: 44px;
+      overflow-y: auto;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      cursor: pointer;
+      line-height: 1.5;
+    }
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    .seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+    .seg button {
+      height: 26px;
+      padding: 0 9px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Panes */
+    .panes {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pane {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .editor-pane {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+
+    .editor-textarea {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 18px 20px;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.7;
+      tab-size: 4;
+      overflow-y: auto;
+    }
+
+    .drop-overlay {
+      display: none;
+      position: absolute;
+      inset: 8px;
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      background: rgba(128, 128, 128, 0.1);
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: var(--text);
+      pointer-events: none;
+      backdrop-filter: blur(2px);
+    }
+    .editor-pane.dragover .drop-overlay {
+      display: flex;
+    }
+
+    .preview-pane {
+      background: var(--bg);
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .preview-card {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 28px 34px;
+      box-shadow: var(--shadow);
+      min-height: calc(100% - 8px);
+    }
+
+    .preview-title {
+      margin: 0 0 8px 0;
+      font-size: 28px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .preview-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+
+    /* Markdown preview styles */
+    .md-body {
+      font-size: 15px;
+      line-height: 1.78;
+      word-break: break-word;
+    }
+    .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
+      margin: 1.4em 0 0.6em;
+      line-height: 1.3;
+      font-weight: 700;
+    }
+    .md-body h1 { font-size: 1.55em; padding-bottom: 0.25em; border-bottom: 1px solid var(--border); }
+    .md-body h2 { font-size: 1.3em; }
+    .md-body h3 { font-size: 1.12em; }
+    .md-body p { margin: 0.7em 0; }
+    .md-body a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .md-body blockquote {
+      margin: 0.9em 0;
+      padding: 0.35em 1em;
+      border-left: 3px solid var(--border-strong);
+      color: var(--text-secondary);
+      background: var(--surface-2);
+      border-radius: 0 6px 6px 0;
+    }
+    .md-body code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    .md-body pre {
+      margin: 0.9em 0;
+      border-radius: 8px;
+      overflow-x: auto;
+      background: #272822;
+      padding: 14px 16px;
+    }
+    .md-body pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #f8f8f2;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .md-body table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 1em 0;
+      font-size: 14px;
+    }
+    .md-body th, .md-body td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+    }
+    .md-body th {
+      background: var(--surface-2);
+      font-weight: 600;
+    }
+    .md-body img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .md-body hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 1.5em 0;
+    }
+    .md-body ul, .md-body ol {
+      padding-left: 1.5em;
+    }
+
+    .view-edit .preview-pane { display: none; }
+    .view-edit .editor-pane { border-right: none; }
+    .view-preview .editor-pane { display: none; }
+
+    /* Status bar */
+    .statusbar {
+      height: 28px;
+      padding: 0 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .statusbar-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .mono { font-family: var(--mono); }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+      max-width: 420px;
+    }
+    .toast {
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.45;
+    }
+    .toast.success { border-color: var(--success); background: var(--success-bg); }
+    .toast.error { border-color: var(--danger); background: var(--danger-bg); }
+    .toast.warn { border-color: var(--warn); background: var(--warn-bg); }
+    .toast a { color: inherit; font-weight: 600; text-decoration: underline; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+    .modal-desc {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+    .modal-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .modal-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-foot {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-foot-right {
+      display: flex;
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .meta-grid { grid-template-columns: 1fr 1fr; }
+      .meta-row-2 { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        top: 52px;
+        bottom: 28px;
+        left: 0;
+        z-index: 50;
+        box-shadow: 8px 0 24px rgba(0, 0, 0, 0.12);
+      }
+      .preview-card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <button class="btn btn-icon" id="toggleSidebarBtn" title="切换文章列表">☰</button>
+      <span class="status-dot" id="statusDot" title="未连接 GitHub"></span>
+      <span class="brand-title">cbdsopa's blog · 写作台</span>
+      <span class="brand-sub" id="repoLabel">cbdsopa/my-blog (main)</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn" id="newPostBtn">+ 新建</button>
+      <button class="btn" id="downloadBtn" title="导出为本地 .md 文件">下载 .md</button>
+      <button class="btn btn-danger" id="deleteBtn" style="display:none;">删除</button>
+      <button class="btn btn-primary" id="publishBtn">发布到 GitHub</button>
+      <button class="btn btn-icon" id="themeBtn" title="切换浅色/深色">◐</button>
+      <button class="btn btn-icon" id="settingsBtn" title="GitHub 设置">⚙</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <input class="input" id="searchInput" type="search" placeholder="筛选文章..." />
+        <div class="sidebar-row">
+          <button class="btn btn-sm" id="refreshBtn" style="flex:1;">刷新列表</button>
+          <button class="btn btn-sm" id="sidebarNewBtn" style="flex:1;">新建文章</button>
+        </div>
+      </div>
+      <div class="post-list" id="postList">
+        <div class="sidebar-empty">
+          点击右上角 <strong>⚙</strong> 填入 GitHub PAT 后，<br />即可拉取仓库文章列表。
+        </div>
+      </div>
+      <div class="sidebar-foot">
+        <span id="postCount">0 篇文章</span>
+        <a href="https://cbdsopa.github.io/my-blog/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">线上博客 ↗</a>
+      </div>
+    </aside>
+
+    <!-- Editor Main -->
+    <main class="main">
+      <!-- Front Matter -->
+      <section class="meta-panel">
+        <div class="meta-grid">
+          <label class="field">
+            <span class="field-label">标题 (title)</span>
+            <input class="input" id="titleInput" placeholder="例如：ICPC 2026 沈阳站题解" />
+          </label>
+          <label class="field">
+            <span class="field-label">
+              <span>文件名 (slug.md)</span>
+              <button type="button" id="genSlugBtn">自动生成</button>
+            </span>
+            <input class="input mono" id="slugInput" placeholder="例如：icpc-shenyang-2026" />
+          </label>
+          <label class="field">
+            <span class="field-label">
+              <span>发布时间 (date)</span>
+              <button type="button" id="nowBtn">设为现在</button>
+            </span>
+            <input class="input mono" id="dateInput" />
+          </label>
+          <label class="inline-check" title="勾选后 Hugo 生产构建不会发布此文章">
+            <input type="checkbox" id="draftInput" />
+            <span>草稿 (draft)</span>
+          </label>
+        </div>
+        <div class="meta-row-2">
+          <div class="field">
+            <span class="field-label">分类 (categories，逗号分隔)</span>
+            <input class="input" id="categoriesInput" placeholder="数学, 字符串, 计算几何, 题解" />
+            <div class="suggestions" id="categorySuggestions"></div>
+          </div>
+          <div class="field">
+            <span class="field-label">标签 (tags，逗号分隔)</span>
+            <input class="input" id="tagsInput" placeholder="NTT, DP, 组合数学" />
+            <div class="suggestions" id="tagSuggestions"></div>
+          </div>
+          <label class="field">
+            <span class="field-label">Commit Message</span>
+            <input class="input mono" id="commitInput" placeholder="留空则自动生成" />
+          </label>
+        </div>
+      </section>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button class="btn btn-sm" data-insert="h2">H2</button>
+          <button class="btn btn-sm" data-insert="h3">H3</button>
+          <button class="btn btn-sm" data-insert="bold">B</button>
+          <button class="btn btn-sm" data-insert="inlineMath">$x$</button>
+          <button class="btn btn-sm" data-insert="blockMath">$$</button>
+          <button class="btn btn-sm" data-insert="cpp">C++</button>
+          <button class="btn btn-sm" data-insert="py">Py</button>
+          <button class="btn btn-sm" data-insert="table">表格</button>
+          <button class="btn btn-sm" id="uploadImgBtn">上传图片</button>
+          <input type="file" id="imgFileInput" accept="image/*" hidden />
+          <div class="divider"></div>
+          <select class="select" id="templateSelect" style="height:28px;width:auto;font-size:12px;padding:0 8px;">
+            <option value="">插入模板…</option>
+            <option value="editorial">题解模板</option>
+            <option value="algorithm">算法模板</option>
+            <option value="note">课程笔记</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <div class="seg" id="viewSwitch">
+            <button type="button" data-view="edit">编辑</button>
+            <button type="button" data-view="split" class="active">分栏</button>
+            <button type="button" data-view="preview">预览</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editor & Preview -->
+      <div class="panes view-split" id="panes">
+        <div class="pane editor-pane" id="editorPane">
+          <textarea class="editor-textarea" id="editor" spellcheck="false" placeholder="在这里写 Markdown（支持 $LaTeX$ / $$LaTeX$$、拖拽或粘贴截图自动上传到 static/images/）…"></textarea>
+          <div class="drop-overlay">松开上传图片到仓库 static/images/</div>
+        </div>
+        <div class="pane preview-pane" id="previewPane">
+          <article class="preview-card">
+            <h1 class="preview-title" id="previewTitle">未命名文章</h1>
+            <div class="preview-meta" id="previewMeta"></div>
+            <div class="md-body" id="previewBody"></div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <footer class="statusbar">
+        <div class="statusbar-group">
+          <span id="modeBadge">新建文章</span>
+          <span id="draftSaveInfo">本地草稿自动保存</span>
+        </div>
+        <div class="statusbar-group mono">
+          <span id="wordCount">0 字 · 0 行</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h2>GitHub 连接设置</h2>
+    <p class="modal-desc">
+      推荐使用 <strong>Fine-grained Personal Access Token</strong>，仅勾选本仓库的
+      <code>Contents: Read and write</code> 权限。Token 仅保存在你当前浏览器的本地存储中。
+    </p>
+    <div class="modal-fields">
+      <div class="modal-row">
+        <label class="field">
+          <span class="field-label">Owner</span>
+          <input class="input mono" id="cfgOwner" value="cbdsopa" />
+        </label>
+        <label class="field">
+          <span class="field-label">Repo</span>
+          <input class="input mono" id="cfgRepo" value="my-blog" />
+        </label>
+      </div>
+      <div class="modal-row">
+        <label class="field">
+          <span class="field-label">Branch</span>
+          <input class="input mono" id="cfgBranch" value="main" />
+        </label>
+        <label class="field">
+          <span class="field-label">Base URL 路径</span>
+          <input class="input mono" id="cfgBasePath" value="/my-blog" />
+        </label>
+      </div>
+      <div class="modal-row">
+        <label class="field">
+          <span class="field-label">文章目录</span>
+          <input class="input mono" id="cfgPostsDir" value="content/posts" />
+        </label>
+        <label class="field">
+          <span class="field-label">图片目录</span>
+          <input class="input mono" id="cfgImagesDir" value="static/images" />
+        </label>
+      </div>
+      <label class="field">
+        <span class="field-label">
+          <span>GitHub Token (PAT)</span>
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:inherit;font-weight:400;">创建 Token ↗</a>
+        </span>
+        <input class="input mono" id="cfgToken" type="password" placeholder="github_pat_... 或 ghp_..." autocomplete="off" />
+      </label>
+      <label class="inline-check" style="width:fit-content;">
+        <input type="checkbox" id="cfgRemember" checked />
+        <span>记住 Token 到此浏览器 localStorage</span>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="testConnBtn">测试连接</button>
+      <div class="modal-foot-right">
+        <button class="btn" id="closeSettingsBtn">取消</button>
+        <button class="btn btn-primary" id="saveSettingsBtn">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['$', '$'], ['\\(', '\\)']],
+      displayMath: [['$$', '$$'], ['\\[', '\\]']],
+      processEscapes: true,
+      processEnvironments: true
+    },
+    options: {
+      skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+    },
+    startup: {
+      typeset: false
+    }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@14.1.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/cpp.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/python.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/javascript.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/languages/sql.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_CFG = 'cbdsopa_blog_admin_cfg_v1';
+  const STORAGE_DRAFT = 'cbdsopa_blog_admin_draft_v1';
+  const STORAGE_THEME = 'cbdsopa_blog_admin_theme_v1';
+
+  const DEFAULT_CFG = {
+    owner: 'cbdsopa',
+    repo: 'my-blog',
+    branch: 'main',
+    postsDir: 'content/posts',
+    imagesDir: 'static/images',
+    basePath: '/my-blog',
+    token: '',
+    remember: true
+  };
+
+  const TEMPLATES = {
+    editorial: `## 题意
+
+简述题目条件与数据范围。
+
+## 思路
+
+核心观察与推导。
+
+$$
+\\text{ans} = \\sum_{i=1}^{n} f(i)
+$$
+
+## 复杂度
+
+- 时间复杂度：$\\mathcal{O}(n \\log n)$
+- 空间复杂度：$\\mathcal{O}(n)$
+
+## 代码
+
+\`\`\`cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+void solve() {
+    
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t = 1;
+    cin >> t;
+    while (t--) solve();
+    return 0;
+}
+\`\`\`
+`,
+    algorithm: `## 结论 / 性质
+
+关键公式与适用条件：
+
+$$
+f(n) = 
+$$
+
+## 实现
+
+\`\`\`cpp
+
+\`\`\`
+
+## 复杂度
+
+- 时间复杂度：$\\mathcal{O}()$
+- 空间复杂度：$\\mathcal{O}()$
+`,
+    note: `## 核心概念
+
+- 
+
+## 重点对比
+
+| 项目 | 说明 | 复杂度 / 备注 |
+| --- | --- | --- |
+|  |  |  |
+
+## 易错点
+
+1. 
+`
+  };
+
+  const state = {
+    cfg: loadConfig(),
+    posts: [],
+    currentPath: null,   // e.g. content/posts/math-template.md
+    currentSha: null,    // GitHub blob sha when editing existing file
+    extraTomlLines: [],  // Preserve unknown front matter lines
+    knownCategories: new Set(['数学', '字符串', '计算几何', '题解', '笔记']),
+    knownTags: new Set(),
+    previewTimer: null,
+    draftTimer: null,
+    isDirty: false,
+    tempImageUrls: new Map() // "/my-blog/images/x.png" -> blob URL for instant preview
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    statusDot: $('statusDot'),
+    repoLabel: $('repoLabel'),
+    sidebar: $('sidebar'),
+    toggleSidebarBtn: $('toggleSidebarBtn'),
+    searchInput: $('searchInput'),
+    refreshBtn: $('refreshBtn'),
+    sidebarNewBtn: $('sidebarNewBtn'),
+    postList: $('postList'),
+    postCount: $('postCount'),
+    newPostBtn: $('newPostBtn'),
+    downloadBtn: $('downloadBtn'),
+    deleteBtn: $('deleteBtn'),
+    publishBtn: $('publishBtn'),
+    themeBtn: $('themeBtn'),
+    settingsBtn: $('settingsBtn'),
+    titleInput: $('titleInput'),
+    slugInput: $('slugInput'),
+    genSlugBtn: $('genSlugBtn'),
+    dateInput: $('dateInput'),
+    nowBtn: $('nowBtn'),
+    draftInput: $('draftInput'),
+    categoriesInput: $('categoriesInput'),
+    tagsInput: $('tagsInput'),
+    commitInput: $('commitInput'),
+    categorySuggestions: $('categorySuggestions'),
+    tagSuggestions: $('tagSuggestions'),
+    templateSelect: $('templateSelect'),
+    uploadImgBtn: $('uploadImgBtn'),
+    imgFileInput: $('imgFileInput'),
+    viewSwitch: $('viewSwitch'),
+    panes: $('panes'),
+    editorPane: $('editorPane'),
+    editor: $('editor'),
+    previewPane: $('previewPane'),
+    previewTitle: $('previewTitle'),
+    previewMeta: $('previewMeta'),
+    previewBody: $('previewBody'),
+    modeBadge: $('modeBadge'),
+    draftSaveInfo: $('draftSaveInfo'),
+    wordCount: $('wordCount'),
+    settingsModal: $('settingsModal'),
+    cfgOwner: $('cfgOwner'),
+    cfgRepo: $('cfgRepo'),
+    cfgBranch: $('cfgBranch'),
+    cfgBasePath: $('cfgBasePath'),
+    cfgPostsDir: $('cfgPostsDir'),
+    cfgImagesDir: $('cfgImagesDir'),
+    cfgToken: $('cfgToken'),
+    cfgRemember: $('cfgRemember'),
+    testConnBtn: $('testConnBtn'),
+    closeSettingsBtn: $('closeSettingsBtn'),
+    saveSettingsBtn: $('saveSettingsBtn'),
+    toastWrap: $('toastWrap')
+  };
+
+  // ---------- Helpers ----------
+
+  function loadConfig() {
+    try {
+      const raw = localStorage.getItem(STORAGE_CFG);
+      if (!raw) return { ...DEFAULT_CFG };
+      return { ...DEFAULT_CFG, ...JSON.parse(raw) };
+    } catch {
+      return { ...DEFAULT_CFG };
+    }
+  }
+
+  function saveConfigToStorage(cfg) {
+    const toSave = { ...cfg };
+    if (!toSave.remember) toSave.token = '';
+    localStorage.setItem(STORAGE_CFG, JSON.stringify(toSave));
+  }
+
+  function formatLocalISO(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const offsetMin = -date.getTimezoneOffset();
+    const sign = offsetMin >= 0 ? '+' : '-';
+    const abs = Math.abs(offsetMin);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  }
+
+  function slugify(title) {
+    const ascii = title
+      .toLowerCase()
+      .trim()
+      .replace(/['"]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    if (ascii && ascii.length >= 2) return ascii;
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `post-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  }
+
+  function splitList(str) {
+    return str
+      .split(/[,，]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const clean = b64.replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function escapeTomlBasicString(s) {
+    return JSON.stringify(String(s));
+  }
+
+  function escapeTomlLiteralOrBasic(s) {
+    const str = String(s);
+    if (!str.includes("'") && !str.includes('\n') && !str.includes('\r')) {
+      return `'${str}'`;
+    }
+    return JSON.stringify(str);
+  }
+
+  function parseTomlStringArray(rhs) {
+    try {
+      const parsed = JSON.parse(rhs);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {}
+    const out = [];
+    const re = /"((?:\\.|[^"\\])*)"|'([^']*)'/g;
+    let m;
+    while ((m = re.exec(rhs)) !== null) {
+      out.push(m[1] !== undefined ? m[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\') : m[2]);
+    }
+    return out;
+  }
+
+  function unquoteTomlString(rhs) {
+    const s = rhs.trim();
+    if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) {
+      return s.slice(1, -1);
+    }
+    if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+      try { return JSON.parse(s); } catch { return s.slice(1, -1); }
+    }
+    return s;
+  }
+
+  function parsePost(raw) {
+    const normalized = raw.replace(/\r\n/g, '\n');
+    const meta = {
+      title: '',
+      date: formatLocalISO(),
+      draft: false,
+      categories: [],
+      tags: []
+    };
+    const extraLines = [];
+    let body = normalized;
+
+    const tomlMatch = normalized.match(/^\+\+\+\n([\s\S]*?)\n\+\+\+(?:\n+([\s\S]*))?$/);
+    if (tomlMatch) {
+      const fm = tomlMatch[1];
+      body = tomlMatch[2] ?? '';
+      for (const line of fm.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const eq = trimmed.indexOf('=');
+        if (eq === -1) {
+          extraLines.push(line);
+          continue;
+        }
+        const key = trimmed.slice(0, eq).trim();
+        const rhs = trimmed.slice(eq + 1).trim();
+        if (key === 'title') meta.title = unquoteTomlString(rhs);
+        else if (key === 'date') meta.date = unquoteTomlString(rhs);
+        else if (key === 'draft') meta.draft = rhs === 'true';
+        else if (key === 'categories') meta.categories = parseTomlStringArray(rhs);
+        else if (key === 'tags') meta.tags = parseTomlStringArray(rhs);
+        else extraLines.push(line);
+      }
+    }
+
+    return { meta, body, extraLines };
+  }
+
+  function buildMarkdown() {
+    const title = el.titleInput.value.trim() || '未命名文章';
+    const date = el.dateInput.value.trim() || formatLocalISO();
+    const draft = el.draftInput.checked;
+    const categories = splitList(el.categoriesInput.value);
+    const tags = splitList(el.tagsInput.value);
+    const body = el.editor.value.replace(/\r\n/g, '\n');
+
+    const lines = [
+      '+++',
+      `date = ${escapeTomlLiteralOrBasic(date)}`,
+      `draft = ${draft ? 'true' : 'false'}`,
+      `title = ${escapeTomlLiteralOrBasic(title)}`
+    ];
+
+    if (categories.length) {
+      lines.push(`categories = [${categories.map(escapeTomlBasicString).join(', ')}]`);
+    }
+    if (tags.length) {
+      lines.push(`tags = [${tags.map(escapeTomlBasicString).join(', ')}]`);
+    }
+    for (const extra of state.extraTomlLines) {
+      lines.push(extra);
+    }
+    lines.push('+++', '');
+    return lines.join('\n') + body + (body.endsWith('\n') ? '' : '\n');
+  }
+
+  function getPostPath() {
+    let slug = el.slugInput.value.trim();
+    if (!slug) {
+      slug = slugify(el.titleInput.value);
+      el.slugInput.value = slug;
+    }
+    slug = slug.replace(/^\/+/, '').replace(/\.md$/i, '');
+    const dir = state.cfg.postsDir.replace(/^\/+|\/+$/g, '');
+    return `${dir}/${slug}.md`;
+  }
+
+  function toast(message, type = 'info', duration = 4200, isHtml = false) {
+    const node = document.createElement('div');
+    node.className = `toast ${type}`;
+    if (isHtml) node.innerHTML = message;
+    else node.textContent = message;
+    el.toastWrap.appendChild(node);
+    setTimeout(() => node.remove(), duration);
+  }
+
+  function updateRepoUi() {
+    el.repoLabel.textContent = `${state.cfg.owner}/${state.cfg.repo} (${state.cfg.branch})`;
+  }
+
+  function setStatus(status, title) {
+    el.statusDot.className = 'status-dot' + (status ? ` ${status}` : '');
+    el.statusDot.title = title || '';
+  }
+
+  // ---------- GitHub API ----------
+
+  async function ghRequest(path, options = {}) {
+    const token = state.cfg.token.trim();
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      ...(options.headers || {})
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`https://api.github.com${path}`, {
+      ...options,
+      headers
+    });
+    if (!res.ok) {
+      let detail = `${res.status} ${res.statusText}`;
+      try {
+        const data = await res.json();
+        if (data.message) detail = `${res.status}: ${data.message}`;
+      } catch {}
+      throw new Error(detail);
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  function encodeRepoPath(p) {
+    return p.split('/').map(encodeURIComponent).join('/');
+  }
+
+  async function testConnection(cfg = state.cfg) {
+    const headers = { Accept: 'application/vnd.github+json' };
+    if (cfg.token.trim()) headers.Authorization = `Bearer ${cfg.token.trim()}`;
+    const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`, { headers });
+    if (!res.ok) throw new Error(`仓库访问失败 (${res.status})`);
+    const repo = await res.json();
+    let userText = '只读访问';
+    if (cfg.token.trim()) {
+      const ures = await fetch('https://api.github.com/user', { headers });
+      if (!ures.ok) throw new Error(`Token 无效 (${ures.status})`);
+      const user = await ures.json();
+      userText = `已登录 @${user.login}`;
+    }
+    return `${userText} · ${repo.full_name} (${repo.private ? '私有' : '公开'})`;
+  }
+
+  async function fetchPostList() {
+    if (!state.cfg.owner || !state.cfg.repo) return;
+    el.refreshBtn.disabled = true;
+    try {
+      const dir = encodeRepoPath(state.cfg.postsDir.replace(/^\/+|\/+$/g, ''));
+      const data = await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${dir}?ref=${encodeURIComponent(state.cfg.branch)}`);
+      const files = (Array.isArray(data) ? data : [])
+        .filter((item) => item.type === 'file' && item.name.endsWith('.md'))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      state.posts = files;
+      setStatus('connected', '已连接 GitHub');
+      renderPostList();
+      el.postCount.textContent = `${files.length} 篇文章`;
+      // Warm up categories/tags from posts in background
+      harvestTaxonomy(files.slice(0, 20));
+    } catch (err) {
+      setStatus('error', err.message);
+      toast(`拉取文章列表失败：${err.message}`, 'error');
+    } finally {
+      el.refreshBtn.disabled = false;
+    }
+  }
+
+  async function harvestTaxonomy(files) {
+    if (!state.cfg.token.trim()) return;
+    for (const f of files) {
+      try {
+        const data = await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${encodeRepoPath(f.path)}?ref=${encodeURIComponent(state.cfg.branch)}`);
+        if (!data || !data.content) continue;
+        const { meta } = parsePost(base64ToUtf8(data.content));
+        meta.categories.forEach((c) => state.knownCategories.add(c));
+        meta.tags.forEach((t) => state.knownTags.add(t));
+      } catch {}
+    }
+    renderSuggestions();
+  }
+
+  async function openPost(file) {
+    if (state.isDirty && !confirm('当前有未发布的改动，确定切换文章吗？')) return;
+    try {
+      const data = await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${encodeRepoPath(file.path)}?ref=${encodeURIComponent(state.cfg.branch)}`);
+      const text = base64ToUtf8(data.content);
+      const { meta, body, extraLines } = parsePost(text);
+
+      state.currentPath = file.path;
+      state.currentSha = data.sha;
+      state.extraTomlLines = extraLines;
+      state.isDirty = false;
+
+      el.titleInput.value = meta.title;
+      el.slugInput.value = file.name.replace(/\.md$/i, '');
+      el.dateInput.value = meta.date;
+      el.draftInput.checked = meta.draft;
+      el.categoriesInput.value = meta.categories.join(', ');
+      el.tagsInput.value = meta.tags.join(', ');
+      el.commitInput.value = '';
+      el.editor.value = body;
+
+      meta.categories.forEach((c) => state.knownCategories.add(c));
+      meta.tags.forEach((t) => state.knownTags.add(t));
+      renderSuggestions();
+
+      el.modeBadge.textContent = `编辑中：${file.name}`;
+      el.deleteBtn.style.display = 'inline-flex';
+      renderPostList();
+      renderPreview();
+      updateWordCount();
+      toast(`已加载 ${file.name}`, 'info', 2200);
+    } catch (err) {
+      toast(`加载文章失败：${err.message}`, 'error');
+    }
+  }
+
+  function newPost(confirmIfDirty = true) {
+    if (confirmIfDirty && state.isDirty && !confirm('当前有未发布的改动，确定新建文章吗？')) return;
+    state.currentPath = null;
+    state.currentSha = null;
+    state.extraTomlLines = [];
+    state.isDirty = false;
+
+    el.titleInput.value = '';
+    el.slugInput.value = '';
+    el.dateInput.value = formatLocalISO();
+    el.draftInput.checked = false;
+    el.categoriesInput.value = '';
+    el.tagsInput.value = '';
+    el.commitInput.value = '';
+    el.editor.value = '';
+
+    el.modeBadge.textContent = '新建文章';
+    el.deleteBtn.style.display = 'none';
+    renderPostList();
+    renderPreview();
+    updateWordCount();
+    clearDraftStorage();
+  }
+
+  async function publishPost() {
+    if (!state.cfg.token.trim()) {
+      openSettings();
+      toast('请先填入 GitHub Token (PAT)', 'warn');
+      return;
+    }
+    const title = el.titleInput.value.trim();
+    if (!title) {
+      el.titleInput.focus();
+      toast('先填一个文章标题吧', 'warn');
+      return;
+    }
+
+    const path = getPostPath();
+    const isRename = state.currentPath && state.currentPath !== path;
+    const isUpdate = Boolean(state.currentSha) && !isRename;
+    const content = buildMarkdown();
+    const commitMsg = el.commitInput.value.trim() || `${isUpdate ? 'post: update' : 'post: add'} ${title}`;
+
+    el.publishBtn.disabled = true;
+    el.publishBtn.textContent = '发布中…';
+    try {
+      const payload = {
+        message: commitMsg,
+        content: utf8ToBase64(content),
+        branch: state.cfg.branch
+      };
+      if (isUpdate) {
+        payload.sha = state.currentSha;
+      } else {
+        // Check if target already exists to avoid blind overwrite
+        try {
+          const existing = await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${encodeRepoPath(path)}?ref=${encodeURIComponent(state.cfg.branch)}`);
+          if (existing && existing.sha) {
+            if (!confirm(`仓库已存在 ${path}，要覆盖更新它吗？`)) {
+              return;
+            }
+            payload.sha = existing.sha;
+          }
+        } catch (checkErr) {
+          if (!String(checkErr.message).startsWith('404')) throw checkErr;
+        }
+      }
+
+      const res = await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${encodeRepoPath(path)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      state.currentPath = path;
+      state.currentSha = res.content.sha;
+      state.isDirty = false;
+      el.modeBadge.textContent = `已发布：${path.split('/').pop()}`;
+      el.deleteBtn.style.display = 'inline-flex';
+      el.commitInput.value = '';
+      clearDraftStorage();
+
+      const slug = path.split('/').pop().replace(/\.md$/i, '');
+      const actionsUrl = `https://github.com/${state.cfg.owner}/${state.cfg.repo}/actions`;
+      const basePath = state.cfg.basePath.replace(/\/+$/, '');
+      const postUrl = `https://${state.cfg.owner}.github.io${basePath}/posts/${encodeURIComponent(slug)}/`;
+
+      toast(
+        `发布成功！GitHub Actions 正在构建。<br><a href="${actionsUrl}" target="_blank" rel="noopener">查看构建进度 ↗</a> · <a href="${postUrl}" target="_blank" rel="noopener">文章链接 ↗</a>`,
+        'success',
+        9000,
+        true
+      );
+      await fetchPostList();
+    } catch (err) {
+      toast(`发布失败：${err.message}`, 'error', 7000);
+    } finally {
+      el.publishBtn.disabled = false;
+      el.publishBtn.textContent = '发布到 GitHub';
+    }
+  }
+
+  async function deleteCurrentPost() {
+    if (!state.currentPath || !state.currentSha) return;
+    if (!state.cfg.token.trim()) {
+      openSettings();
+      return;
+    }
+    if (!confirm(`确定要从 GitHub 仓库删除 ${state.currentPath} 吗？`)) return;
+    el.deleteBtn.disabled = true;
+    try {
+      await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${encodeRepoPath(state.currentPath)}`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `post: delete ${state.currentPath.split('/').pop()}`,
+          sha: state.currentSha,
+          branch: state.cfg.branch
+        })
+      });
+      toast(`已删除 ${state.currentPath}`, 'success');
+      newPost(false);
+      await fetchPostList();
+    } catch (err) {
+      toast(`删除失败：${err.message}`, 'error');
+    } finally {
+      el.deleteBtn.disabled = false;
+    }
+  }
+
+  async function uploadImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      toast('请选择图片文件', 'warn');
+      return;
+    }
+    if (!state.cfg.token.trim()) {
+      openSettings();
+      toast('上传图片需要配置 GitHub Token', 'warn');
+      return;
+    }
+
+    const ext = (file.name && file.name.includes('.') ? file.name.split('.').pop() : file.type.split('/')[1] || 'png')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const rand = Math.random().toString(36).slice(2, 6);
+    const filename = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${rand}.${ext}`;
+    const imagesDir = state.cfg.imagesDir.replace(/^\/+|\/+$/g, '');
+    const repoPath = `${imagesDir}/${filename}`;
+
+    toast(`正在上传图片 ${filename}…`, 'info', 2500);
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuf);
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+      }
+      const b64 = btoa(bin);
+
+      await ghRequest(`/repos/${state.cfg.owner}/${state.cfg.repo}/contents/${encodeRepoPath(repoPath)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `assets: upload ${filename}`,
+          content: b64,
+          branch: state.cfg.branch
+        })
+      });
+
+      const basePath = state.cfg.basePath.replace(/\/+$/, '');
+      const urlPath = `${basePath}/images/${filename}`;
+      // Instant local preview using blob URL before GitHub Pages rebuilds
+      state.tempImageUrls.set(urlPath, URL.createObjectURL(file));
+      insertAtCursor(`![${filename}](${urlPath})\n`);
+      toast(`图片已上传：${repoPath}`, 'success');
+    } catch (err) {
+      toast(`图片上传失败：${err.message}`, 'error');
+    }
+  }
+
+  // ---------- Rendering ----------
+
+  function renderPostList() {
+    const q = el.searchInput.value.trim().toLowerCase();
+    const list = state.posts.filter((p) => !q || p.name.toLowerCase().includes(q));
+    if (!state.posts.length) {
+      el.postList.innerHTML = `<div class="sidebar-empty">暂无文章，点击 <strong>刷新列表</strong> 或先在 <strong>⚙</strong> 配置仓库。</div>`;
+      return;
+    }
+    if (!list.length) {
+      el.postList.innerHTML = `<div class="sidebar-empty">没有匹配的文章</div>`;
+      return;
+    }
+    el.postList.innerHTML = '';
+    for (const file of list) {
+      const item = document.createElement('div');
+      item.className = 'post-item' + (state.currentPath === file.path ? ' active' : '');
+      const name = document.createElement('div');
+      name.className = 'post-item-name';
+      name.textContent = file.name.replace(/\.md$/i, '');
+      const meta = document.createElement('div');
+      meta.className = 'post-item-meta';
+      meta.textContent = file.name;
+      item.appendChild(name);
+      item.appendChild(meta);
+      item.addEventListener('click', () => openPost(file));
+      el.postList.appendChild(item);
+    }
+  }
+
+  function appendChipValue(inputEl, value) {
+    const cur = splitList(inputEl.value);
+    if (!cur.includes(value)) cur.push(value);
+    inputEl.value = cur.join(', ');
+    markDirty();
+  }
+
+  function renderSuggestions() {
+    el.categorySuggestions.innerHTML = '';
+    [...state.knownCategories].sort().slice(0, 12).forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = cat;
+      btn.addEventListener('click', () => appendChipValue(el.categoriesInput, cat));
+      el.categorySuggestions.appendChild(btn);
+    });
+
+    el.tagSuggestions.innerHTML = '';
+    [...state.knownTags].sort().slice(0, 18).forEach((tag) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = tag;
+      btn.addEventListener('click', () => appendChipValue(el.tagsInput, tag));
+      el.tagSuggestions.appendChild(btn);
+    });
+  }
+
+  function protectMath(src) {
+    const tokens = [];
+    const codePlaceholders = [];
+
+    // Protect fenced code blocks & inline code first so `$` inside code stays untouched
+    let text = src.replace(/```[\s\S]*?```|`[^`\n]+`/g, (m) => {
+      const id = `@@CODE_BLOCK_${codePlaceholders.length}@@`;
+      codePlaceholders.push(m);
+      return id;
+    });
+
+    // Protect display math $$...$$ and \[...\]
+    text = text.replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]/g, (m) => {
+      const id = `@@MATH_TOKEN_${tokens.length}@@`;
+      tokens.push(m);
+      return id;
+    });
+
+    // Protect inline math $...$ and \(...\)
+    text = text.replace(/(?<!\\)\$(?!\s)(?:\\.|[^$\\\n])+?(?<!\s)\$|\\\([\s\S]*?\\\)/g, (m) => {
+      const id = `@@MATH_TOKEN_${tokens.length}@@`;
+      tokens.push(m);
+      return id;
+    });
+
+    // Restore code blocks
+    text = text.replace(/@@CODE_BLOCK_(\d+)@@/g, (_, i) => codePlaceholders[Number(i)]);
+
+    return { text, tokens };
+  }
+
+  function restoreMath(html, tokens) {
+    return html.replace(/@@MATH_TOKEN_(\d+)@@/g, (_, i) => {
+      const raw = tokens[Number(i)];
+      return raw
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    });
+  }
+
+  function renderPreview() {
+    el.previewTitle.textContent = el.titleInput.value.trim() || '未命名文章';
+    const metaParts = [];
+    if (el.dateInput.value.trim()) metaParts.push(el.dateInput.value.trim().replace('T', ' ').slice(0, 19));
+    if (el.draftInput.checked) metaParts.push('草稿');
+    const cats = splitList(el.categoriesInput.value);
+    if (cats.length) metaParts.push(`分类: ${cats.join(' / ')}`);
+    const tags = splitList(el.tagsInput.value);
+    if (tags.length) metaParts.push(`标签: ${tags.map((t) => '#' + t).join(' ')}`);
+    el.previewMeta.textContent = metaParts.join('  ·  ');
+
+    const raw = el.editor.value;
+    if (!window.marked) {
+      el.previewBody.textContent = raw;
+      return;
+    }
+
+    const { text, tokens } = protectMath(raw);
+    let html = window.marked.parse(text, { gfm: true, breaks: false });
+    html = restoreMath(html, tokens);
+    el.previewBody.innerHTML = html;
+
+    // Replace newly uploaded image paths with local blob URLs for instant preview
+    for (const img of el.previewBody.querySelectorAll('img')) {
+      const src = img.getAttribute('src');
+      if (src && state.tempImageUrls.has(src)) {
+        img.src = state.tempImageUrls.get(src);
+      }
+    }
+
+    if (window.hljs) {
+      for (const block of el.previewBody.querySelectorAll('pre code')) {
+        try { window.hljs.highlightElement(block); } catch {}
+      }
+    }
+
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetClear && window.MathJax.typesetClear([el.previewBody]);
+      window.MathJax.typesetPromise([el.previewBody]).catch(() => {});
+    }
+  }
+
+  function schedulePreview() {
+    clearTimeout(state.previewTimer);
+    state.previewTimer = setTimeout(renderPreview, 180);
+  }
+
+  function updateWordCount() {
+    const text = el.editor.value;
+    const chars = text.replace(/\s+/g, '').length;
+    const lines = text ? text.split('\n').length : 0;
+    el.wordCount.textContent = `${chars} 字 · ${lines} 行`;
+  }
+
+  function markDirty() {
+    state.isDirty = true;
+    schedulePreview();
+    updateWordCount();
+    clearTimeout(state.draftTimer);
+    state.draftTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_DRAFT, JSON.stringify({
+          title: el.titleInput.value,
+          slug: el.slugInput.value,
+          date: el.dateInput.value,
+          draft: el.draftInput.checked,
+          categories: el.categoriesInput.value,
+          tags: el.tagsInput.value,
+          body: el.editor.value,
+          savedAt: Date.now()
+        }));
+        const d = new Date();
+        el.draftSaveInfo.textContent = `本地已缓存 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      } catch {}
+    }, 500);
+  }
+
+  function restoreDraftIfAny() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DRAFT);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d.title && !d.body) return false;
+      el.titleInput.value = d.title || '';
+      el.slugInput.value = d.slug || '';
+      el.dateInput.value = d.date || formatLocalISO();
+      el.draftInput.checked = Boolean(d.draft);
+      el.categoriesInput.value = d.categories || '';
+      el.tagsInput.value = d.tags || '';
+      el.editor.value = d.body || '';
+      el.draftSaveInfo.textContent = '已恢复上次未发布草稿';
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function clearDraftStorage() {
+    localStorage.removeItem(STORAGE_DRAFT);
+    el.draftSaveInfo.textContent = '本地草稿自动保存';
+  }
+
+  // ---------- Editor Helpers ----------
+
+  function insertAtCursor(snippet, selectStartOffset = null, selectEndOffset = null) {
+    const ta = el.editor;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const before = ta.value.slice(0, start);
+    const after = ta.value.slice(end);
+    ta.value = before + snippet + after;
+    const newStart = selectStartOffset !== null ? start + selectStartOffset : start + snippet.length;
+    const newEnd = selectEndOffset !== null ? start + selectEndOffset : newStart;
+    ta.focus();
+    ta.setSelectionRange(newStart, newEnd);
+    markDirty();
+  }
+
+  function wrapSelection(prefix, suffix, placeholder) {
+    const ta = el.editor;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = ta.value.slice(start, end) || placeholder;
+    insertAtCursor(prefix + selected + suffix, prefix.length, prefix.length + selected.length);
+  }
+
+  function downloadMarkdown() {
+    const content = buildMarkdown();
+    const filename = getPostPath().split('/').pop();
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast(`已导出 ${filename}`, 'success', 2500);
+  }
+
+  // ---------- Settings & Theme ----------
+
+  function openSettings() {
+    el.cfgOwner.value = state.cfg.owner;
+    el.cfgRepo.value = state.cfg.repo;
+    el.cfgBranch.value = state.cfg.branch;
+    el.cfgBasePath.value = state.cfg.basePath;
+    el.cfgPostsDir.value = state.cfg.postsDir;
+    el.cfgImagesDir.value = state.cfg.imagesDir;
+    el.cfgToken.value = state.cfg.token;
+    el.cfgRemember.checked = Boolean(state.cfg.remember);
+    el.settingsModal.classList.add('open');
+  }
+
+  function closeSettings() {
+    el.settingsModal.classList.remove('open');
+  }
+
+  function readSettingsForm() {
+    return {
+      owner: el.cfgOwner.value.trim() || DEFAULT_CFG.owner,
+      repo: el.cfgRepo.value.trim() || DEFAULT_CFG.repo,
+      branch: el.cfgBranch.value.trim() || DEFAULT_CFG.branch,
+      basePath: el.cfgBasePath.value.trim(),
+      postsDir: el.cfgPostsDir.value.trim() || DEFAULT_CFG.postsDir,
+      imagesDir: el.cfgImagesDir.value.trim() || DEFAULT_CFG.imagesDir,
+      token: el.cfgToken.value.trim(),
+      remember: el.cfgRemember.checked
+    };
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(STORAGE_THEME, theme);
+  }
+
+  // ---------- Events ----------
+
+  el.toggleSidebarBtn.addEventListener('click', () => el.sidebar.classList.toggle('collapsed'));
+  el.searchInput.addEventListener('input', renderPostList);
+  el.refreshBtn.addEventListener('click', fetchPostList);
+  el.newPostBtn.addEventListener('click', () => newPost(true));
+  el.sidebarNewBtn.addEventListener('click', () => newPost(true));
+  el.downloadBtn.addEventListener('click', downloadMarkdown);
+  el.deleteBtn.addEventListener('click', deleteCurrentPost);
+  el.publishBtn.addEventListener('click', publishPost);
+  el.settingsBtn.addEventListener('click', openSettings);
+  el.closeSettingsBtn.addEventListener('click', closeSettings);
+  el.settingsModal.addEventListener('click', (e) => {
+    if (e.target === el.settingsModal) closeSettings();
+  });
+
+  el.themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  el.saveSettingsBtn.addEventListener('click', () => {
+    state.cfg = readSettingsForm();
+    saveConfigToStorage(state.cfg);
+    updateRepoUi();
+    closeSettings();
+    fetchPostList();
+  });
+
+  el.testConnBtn.addEventListener('click', async () => {
+    const cfg = readSettingsForm();
+    el.testConnBtn.disabled = true;
+    try {
+      const msg = await testConnection(cfg);
+      toast(msg, 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      el.testConnBtn.disabled = false;
+    }
+  });
+
+  el.genSlugBtn.addEventListener('click', () => {
+    el.slugInput.value = slugify(el.titleInput.value);
+    markDirty();
+  });
+
+  el.nowBtn.addEventListener('click', () => {
+    el.dateInput.value = formatLocalISO();
+    markDirty();
+  });
+
+  for (const input of [el.titleInput, el.slugInput, el.dateInput, el.categoriesInput, el.tagsInput, el.editor]) {
+    input.addEventListener('input', markDirty);
+  }
+  el.draftInput.addEventListener('change', markDirty);
+
+  // Toolbar quick inserts
+  document.querySelectorAll('[data-insert]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const type = btn.getAttribute('data-insert');
+      if (type === 'h2') insertAtCursor('\n## ', 4);
+      else if (type === 'h3') insertAtCursor('\n### ', 5);
+      else if (type === 'bold') wrapSelection('**', '**', '加粗文本');
+      else if (type === 'inlineMath') wrapSelection('$', '$', '\\mathcal{O}(n)');
+      else if (type === 'blockMath') insertAtCursor('\n$$\n\n$$\n', 4, 4);
+      else if (type === 'cpp') insertAtCursor('\n```cpp\n\n```\n', 8, 8);
+      else if (type === 'py') insertAtCursor('\n```python\n\n```\n', 11, 11);
+      else if (type === 'table') insertAtCursor('\n| 列1 | 列2 | 列3 |\n| --- | --- | --- |\n|  |  |  |\n');
+    });
+  });
+
+  el.templateSelect.addEventListener('change', () => {
+    const key = el.templateSelect.value;
+    if (!key) return;
+    if (el.editor.value.trim() && !confirm('将模板追加到当前正文末尾？')) {
+      el.templateSelect.value = '';
+      return;
+    }
+    insertAtCursor((el.editor.value.trim() ? '\n\n' : '') + TEMPLATES[key]);
+    el.templateSelect.value = '';
+  });
+
+  // View switch
+  el.viewSwitch.querySelectorAll('button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const v = btn.getAttribute('data-view');
+      el.viewSwitch.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+      el.panes.className = `panes view-${v}`;
+      if (v !== 'edit') renderPreview();
+    });
+  });
+
+  // Image upload (button, paste, drag-drop)
+  el.uploadImgBtn.addEventListener('click', () => el.imgFileInput.click());
+  el.imgFileInput.addEventListener('change', () => {
+    const file = el.imgFileInput.files[0];
+    if (file) uploadImageFile(file);
+    el.imgFileInput.value = '';
+  });
+
+  el.editor.addEventListener('paste', (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (file) uploadImageFile(file);
+        return;
+      }
+    }
+  });
+
+  el.editorPane.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    el.editorPane.classList.add('dragover');
+  });
+  el.editorPane.addEventListener('dragleave', () => el.editorPane.classList.remove('dragover'));
+  el.editorPane.addEventListener('drop', (e) => {
+    e.preventDefault();
+    el.editorPane.classList.remove('dragover');
+    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) uploadImageFile(file);
+  });
+
+  // Tab indentation & Ctrl+S shortcut
+  el.editor.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      insertAtCursor('    ');
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      publishPost();
+    }
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (state.isDirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  // ---------- Init ----------
+  const savedTheme = localStorage.getItem(STORAGE_THEME) ||
+    (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(savedTheme);
+  updateRepoUi();
+  renderSuggestions();
+
+  if (!restoreDraftIfAny()) {
+    el.dateInput.value = formatLocalISO();
+  }
+  renderPreview();
+  updateWordCount();
+
+  if (state.cfg.owner && state.cfg.repo) {
+    fetchPostList();
+  }
+})();
+</script>
+</body>
+</html>
