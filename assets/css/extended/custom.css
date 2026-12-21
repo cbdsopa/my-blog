@@ -15,7 +15,7 @@
 html[data-theme="dark"] {
     /* --- 🌙 暗黑模式 --- */
     --card-bg: #2e2e33;           /* 卡片底色：深高级灰 */
-    --card-border: 1px solid transparent; 
+    --card-border: 1px solid rgba(255, 255, 255, 0.06); /* 极细微描边，提升暗部层次 */
     --card-shadow: none;          /* 彻底没有阴影 */
     --card-hover-shadow: none;    /* 悬浮也绝对没有阴影 */
     --card-hover-bg: #38383f;     /* 悬浮时：背景微微提亮 */
@@ -199,8 +199,59 @@ html[data-theme="dark"] .main .profile .profile_inner {
 /* ========================================= */
 
 .post-content {
-    font-size: 16px !important; /* PaperMod 默认通常是 16px，这里调小到 15px */
-    line-height: 1.7 !important; /* 数字越大行间距越宽松，默认一般是 1.6~1.7 */
+    font-size: 16px !important;
+    line-height: 1.75 !important;
+}
+
+/* 长文排版层次：H2 底线、引用块、表格 */
+.post-content h2 {
+    margin-top: 2em;
+    padding-bottom: 0.35em;
+    border-bottom: 1px solid var(--border);
+}
+
+.post-content h3 {
+    margin-top: 1.5em;
+}
+
+.post-content blockquote {
+    margin: 1.2em 0;
+    padding: 0.7em 1.1em;
+    border-left: 3px solid var(--primary);
+    background: var(--code-bg);
+    border-radius: 0 8px 8px 0;
+    color: var(--secondary);
+}
+
+.post-content blockquote p:last-child {
+    margin-bottom: 0 !important;
+}
+
+.post-content table {
+    border-collapse: collapse;
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 14.5px;
+    margin: 1.2em 0;
+}
+
+.post-content table th {
+    background: var(--code-bg);
+    font-weight: 600;
+}
+
+.post-content table th,
+.post-content table td {
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+}
+
+.post-content table tbody tr:nth-child(even) {
+    background: rgba(128, 128, 128, 0.04);
+}
+
+.post-content img {
+    border-radius: 8px;
 }
 
 /* 如果你还想顺便调一下段落与段落之间的距离（段间距） */
@@ -213,9 +264,20 @@ html[data-theme="dark"] .main .profile .profile_inner {
 /* 调整代码块（Code Block）的字体大小与行高 */
 /* ========================================= */
 
+/* 行内代码：柔和圆角胶囊，允许正常换行 */
+.post-content :not(pre) > code {
+    font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace !important;
+    font-size: 0.9em !important;
+    padding: 0.14em 0.42em !important;
+    border-radius: 5px !important;
+    background: var(--code-bg) !important;
+    border: 1px solid var(--border) !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+
 .post-content pre code,
-.post-content pre,
-.post-content code {
+.post-content pre {
     /* 
       完美还原 VS Code 编辑器字体的“字体栈”：
       优先调用各大系统自带的 VS Code 经典等宽字体，
@@ -253,7 +315,7 @@ html[data-theme="dark"] .main .profile .profile_inner {
     font-size: 14px !important;
     line-height: 1.6 !important;
     border-radius: 8px !important;
-    padding: 20px !important;
+    padding: 38px 20px 18px !important; /* 顶部留白，避免折叠/复制按钮盖住第一行代码 */
     border: 1px solid #3e3d32 !important;
     box-shadow: none !important;
     
@@ -371,7 +433,7 @@ html[data-theme="dark"] .main .profile .profile_inner {
 
 /* 折叠状态：固定高度隐藏溢出（纯 class 驱动，JS 不再内联写样式） */
 .post-content .highlight.collapsed {
-    max-height: 70px !important;
+    max-height: 86px !important;
     overflow: hidden !important;
 }
 
@@ -500,10 +562,17 @@ html[data-theme="dark"] .toc-sticky {
 }
 
 .toc-sidebar nav a:hover,
-.toc-sticky nav a:hover {
+.toc-sticky nav a:hover,
+.toc-sidebar nav a.toc-active,
+.toc-sticky nav a.toc-active {
     color: var(--primary);
     background: var(--code-bg);
     border-left-color: var(--primary);
+}
+
+.toc-sidebar nav a.toc-active,
+.toc-sticky nav a.toc-active {
+    font-weight: 600;
 }
 
 /* 侧边栏滚动条美化 */
@@ -543,6 +612,29 @@ html[data-theme="dark"] .toc-sticky {
 
     .toc-sidebar {
         display: none;
+    }
+}
+
+/* 手机 / 窄屏卡片留白收敛，避免正文被挤窄 */
+@media screen and (max-width: 768px) {
+    .post-single {
+        padding: 24px 18px !important;
+        border-radius: 10px !important;
+    }
+
+    .post-entry,
+    .first-entry {
+        padding: 20px !important;
+    }
+
+    .main .profile .profile_inner {
+        padding: 36px 24px;
+    }
+
+    .post-content pre,
+    .post-content pre.chroma {
+        padding: 36px 14px 14px !important;
+        font-size: 13px !important;
     }
 }
 

@@ -15,6 +15,13 @@
 (function() {
   var overlay = document.getElementById('intro-overlay');
   if (!overlay) return;
+  try {
+    if (sessionStorage.getItem('cbdsopa_intro_seen') === '1') {
+      overlay.classList.add('intro-done');
+      return;
+    }
+    sessionStorage.setItem('cbdsopa_intro_seen', '1');
+  } catch (e) {}
   var ring = overlay.querySelector('.intro-ring');
   var MIN_SPIN = 1200; // 保底旋转时间
   var startTime = Date.now();

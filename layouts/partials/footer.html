@@ -177,3 +177,56 @@ window.addEventListener("DOMContentLoaded", initCodeFold);
 window.addEventListener("load", initCodeFold);
 setTimeout(initCodeFold, 800);
 </script>
+
+<!-- 侧边栏 TOC 滚动高亮 (ScrollSpy) -->
+<script>
+(function() {
+    const tocLinks = Array.from(document.querySelectorAll('.toc-sidebar nav a[href^="#"]'));
+    if (!tocLinks.length) return;
+
+    const pairs = tocLinks.map(link => {
+        const rawId = link.getAttribute('href').slice(1);
+        let id = rawId;
+        try { id = decodeURIComponent(rawId); } catch (e) {}
+        return { link, el: document.getElementById(id) };
+    }).filter(item => item.el);
+
+    if (!pairs.length) return;
+
+    let activeLink = null;
+    function setActive(link) {
+        if (activeLink === link) return;
+        if (activeLink) activeLink.classList.remove('toc-active');
+        activeLink = link;
+        if (activeLink) {
+            activeLink.classList.add('toc-active');
+            const sidebar = activeLink.closest('.toc-sidebar');
+            if (sidebar) {
+                const top = activeLink.offsetTop - sidebar.clientHeight / 2 + activeLink.clientHeight / 2;
+                if (activeLink.offsetTop < sidebar.scrollTop + 24 || activeLink.offsetTop > sidebar.scrollTop + sidebar.clientHeight - 40) {
+                    sidebar.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+                }
+            }
+        }
+    }
+
+    let ticking = false;
+    function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+            const offset = window.scrollY + 120;
+            let current = pairs[0];
+            for (const item of pairs) {
+                if (item.el.offsetTop <= offset) current = item;
+                else break;
+            }
+            setActive(current.link);
+            ticking = false;
+        });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+</script>
