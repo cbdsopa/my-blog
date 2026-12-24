@@ -1,42 +1,10 @@
-import * as params from '@params';
-
 const resList = document.getElementById('searchResults');
 const sInput = document.getElementById('searchInput');
 const searchBox = document.getElementById('searchbox');
 
-let fuse;
-let currentElement = null;
+let docs = [];
 let firstResult = null;
 let lastResult = null;
-
-const defaultFuseOptions = {
-    distance: 100,
-    threshold: 0.4,
-    ignoreLocation: true,
-    includeMatches: true,
-    minMatchCharLength: 2,
-    keys: ['title', 'permalink', 'summary', 'content']
-};
-
-const buildFuseOptions = () => {
-    if (!params.fuseOpts) {
-        return defaultFuseOptions;
-    }
-
-    return {
-        isCaseSensitive: params.fuseOpts.iscasesensitive ?? false,
-        includeScore: params.fuseOpts.includescore ?? false,
-        includeMatches: true,
-        minMatchCharLength: params.fuseOpts.minmatchcharlength ?? 2,
-        shouldSort: params.fuseOpts.shouldsort ?? true,
-        findAllMatches: params.fuseOpts.findallmatches ?? true,
-        keys: params.fuseOpts.keys ?? defaultFuseOptions.keys,
-        location: params.fuseOpts.location ?? 0,
-        threshold: params.fuseOpts.threshold ?? defaultFuseOptions.threshold,
-        distance: params.fuseOpts.distance ?? defaultFuseOptions.distance,
-        ignoreLocation: params.fuseOpts.ignorelocation ?? defaultFuseOptions.ignoreLocation
-    };
-};
 
 const debounce = (fn, delay) => {
     let timeout;
@@ -46,8 +14,15 @@ const debounce = (fn, delay) => {
     };
 };
 
+const escapeHtml = (str) =>
+    String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
 const reset = () => {
-    currentElement = null;
     firstResult = null;
     lastResult = null;
     resList.innerHTML = '';
@@ -57,201 +32,259 @@ const reset = () => {
 
 const setActiveResult = (element) => {
     document.querySelectorAll('.focus').forEach((item) => item.classList.remove('focus'));
-
-    if (!element) {
-        return;
-    }
-
+    if (!element) return;
     element.focus();
     element.parentElement?.classList.add('focus');
-    currentElement = element;
 };
 
-// Extract a snippet from content around matched positions.
-// Returns { text, adjustedIndices } where adjustedIndices are relative to the snippet.
-const getSnippet = (content, matches, maxLen) => {
-    maxLen = maxLen || 120;
-    const empty = { text: '', adjustedIndices: [] };
+const tokenize = (raw) =>
+    raw
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
 
-    if (!content || !matches || matches.length === 0) {
-        return empty;
-    }
-
-    // Gather all match indices across all keys, filtering out non-content matches
-    const contentMatch = matches.find(m => m.key === 'content' && m.indices && m.indices.length > 0);
-    const summaryMatch = matches.find(m => m.key === 'summary' && m.indices && m.indices.length > 0);
-    const titleMatch = matches.find(m => m.key === 'title' && m.indices && m.indices.length > 0);
-
-    const targetMatch = contentMatch || summaryMatch || titleMatch;
-    if (!targetMatch) {
-        return { text: content.substring(0, maxLen) + (content.length > maxLen ? '…' : ''), adjustedIndices: [] };
-    }
-
-    // Use the first index from the best match as the anchor
-    const idx = targetMatch.indices[0];
-    const matchStart = idx[0];
-    const matchEnd = idx[1];
-    const matchLen = matchEnd - matchStart;
-
-    // Expand context around the match
-    const context = Math.max(20, Math.floor((maxLen - matchLen) / 2));
-    const start = Math.max(0, matchStart - context);
-    const end = Math.min(content.length, matchEnd + context);
-
-    let snippet = content.substring(start, end);
-    if (start > 0) snippet = '…' + snippet;
-    if (end < content.length) snippet = snippet + '…';
-
-    // Adjust match indices relative to the snippet
-    const ellipsisOffset = start > 0 ? 1 : 0; // '…' is one char
-    const adjustedIndices = [];
-
-    // Collect all match indices, adjusting them to snippet coordinates
-    for (const match of matches) {
-        if (!match.indices) continue;
-        for (const [ms, me] of match.indices) {
-            // Only include if this match overlaps with our snippet range
-            if (me <= start || ms >= end) continue;
-            const adjStart = Math.max(0, ms - start) + ellipsisOffset;
-            const adjEnd = Math.min(snippet.length, me - start) + ellipsisOffset;
-            if (adjStart < adjEnd && adjStart < snippet.length) {
-                adjustedIndices.push([adjStart, adjEnd]);
-            }
+// 在文本中查找所有关键词的命中区间 [start, end)
+const findRanges = (lowerText, terms) => {
+    const ranges = [];
+    for (const term of terms) {
+        let from = 0;
+        while (true) {
+            const idx = lowerText.indexOf(term, from);
+            if (idx === -1) break;
+            ranges.push([idx, idx + term.length]);
+            from = idx + Math.max(1, term.length);
+            if (ranges.length >= 200) return ranges;
         }
     }
-
-    return { text: snippet, adjustedIndices };
+    return ranges;
 };
 
-// Highlight matched terms in a snippet using adjusted indices
-const highlightMatches = (text, adjustedIndices) => {
-    if (!text || !adjustedIndices || adjustedIndices.length === 0) {
-        return text;
-    }
+// 合并重叠区间，并安全转义 HTML 后包裹 <mark>
+const highlightSafe = (text, terms) => {
+    if (!text) return '';
+    const lower = text.toLowerCase();
+    const rawRanges = findRanges(lower, terms).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+    if (!rawRanges.length) return escapeHtml(text);
 
-    // Build a character-level set of positions to highlight
-    const positions = new Set();
-    for (const [s, e] of adjustedIndices) {
-        for (let i = s; i < e && i < text.length; i++) {
-            positions.add(i);
-        }
-    }
-
-    if (positions.size === 0) return text;
-
-    // Build highlighted HTML
-    let result = '';
-    let inMark = false;
-    for (let i = 0; i < text.length; i++) {
-        if (positions.has(i)) {
-            if (!inMark) {
-                result += '<mark>';
-                inMark = true;
-            }
+    const merged = [rawRanges[0]];
+    for (let i = 1; i < rawRanges.length; i++) {
+        const prev = merged[merged.length - 1];
+        const cur = rawRanges[i];
+        if (cur[0] <= prev[1]) {
+            prev[1] = Math.max(prev[1], cur[1]);
         } else {
-            if (inMark) {
-                result += '</mark>';
-                inMark = false;
-            }
+            merged.push(cur);
         }
-        result += text[i];
     }
-    if (inMark) result += '</mark>';
 
-    return result;
+    let out = '';
+    let cursor = 0;
+    for (const [s, e] of merged) {
+        if (s > cursor) out += escapeHtml(text.slice(cursor, s));
+        out += '<mark>' + escapeHtml(text.slice(s, e)) + '</mark>';
+        cursor = e;
+    }
+    if (cursor < text.length) out += escapeHtml(text.slice(cursor));
+    return out;
 };
 
-const renderResults = (results) => {
-    if (!Array.isArray(results) || results.length === 0) {
-        resList.innerHTML = '';
-        firstResult = lastResult = currentElement = null;
+// 从长正文中抽取最多 maxSnippets 个不重叠的上下文片段
+const buildSnippets = (content, terms, maxSnippets = 2, snippetLen = 130) => {
+    if (!content) return [];
+    const lower = content.toLowerCase();
+    const hits = [];
+
+    for (const term of terms) {
+        let from = 0;
+        let countForTerm = 0;
+        while (countForTerm < 6) {
+            const idx = lower.indexOf(term, from);
+            if (idx === -1) break;
+            hits.push({ start: idx, end: idx + term.length, term });
+            from = idx + Math.max(1, term.length);
+            countForTerm++;
+        }
+    }
+
+    if (!hits.length) {
+        const head = content.trim().slice(0, snippetLen);
+        return [head + (content.length > snippetLen ? '…' : '')];
+    }
+
+    hits.sort((a, b) => a.start - b.start);
+
+    const windows = [];
+    for (const hit of hits) {
+        const pad = Math.max(24, Math.floor((snippetLen - (hit.end - hit.start)) / 2));
+        const ws = Math.max(0, hit.start - pad);
+        const we = Math.min(content.length, hit.end + pad);
+        const overlap = windows.some((w) => ws < w.end && we > w.start);
+        if (overlap) continue;
+        windows.push({ start: ws, end: we });
+        if (windows.length >= maxSnippets) break;
+    }
+
+    return windows.map((w) => {
+        let text = content.slice(w.start, w.end).replace(/\s+/g, ' ').trim();
+        if (w.start > 0) text = '…' + text;
+        if (w.end < content.length) text = text + '…';
+        return text;
+    });
+};
+
+const searchDocs = (query) => {
+    const terms = tokenize(query);
+    if (!terms.length) return [];
+
+    const results = [];
+    for (const doc of docs) {
+        let matchedAll = true;
+        let score = 0;
+        let totalContentHits = 0;
+
+        for (const term of terms) {
+            const inTitle = doc._title.indexOf(term);
+            const inCat = doc._cats.indexOf(term);
+            const inContent = doc._content.indexOf(term);
+
+            if (inTitle === -1 && inCat === -1 && inContent === -1) {
+                matchedAll = false;
+                break;
+            }
+
+            if (inTitle !== -1) {
+                score += 120;
+                if (inTitle === 0) score += 30;
+            }
+            if (inCat !== -1) score += 60;
+
+            if (inContent !== -1) {
+                // 统计正文命中次数（封顶防超长文刷分）
+                let count = 0;
+                let from = 0;
+                while (count < 25) {
+                    const idx = doc._content.indexOf(term, from);
+                    if (idx === -1) break;
+                    count++;
+                    from = idx + term.length;
+                }
+                totalContentHits += count;
+                score += Math.min(count, 10) * 6;
+            }
+        }
+
+        if (!matchedAll) continue;
+
+        // 多词完整短语加权
+        const fullPhrase = terms.join(' ');
+        if (terms.length > 1) {
+            if (doc._title.includes(fullPhrase)) score += 100;
+            if (doc._content.includes(fullPhrase)) score += 40;
+        }
+
+        results.push({ doc, score, terms, totalContentHits });
+    }
+
+    results.sort((a, b) => b.score - a.score || b.totalContentHits - a.totalContentHits);
+    return results;
+};
+
+const renderResults = (results, query) => {
+    resList.innerHTML = '';
+    firstResult = lastResult = null;
+
+    if (!query.trim()) return;
+
+    if (!results.length) {
+        const empty = document.createElement('li');
+        empty.className = 'search-result-item';
+        empty.style.cursor = 'default';
+        empty.innerHTML = `<div class="search-result-preview">没有找到包含「${escapeHtml(query.trim())}」的内容，试试更短的关键词或空格分词。</div>`;
+        resList.appendChild(empty);
         return;
     }
 
     const fragment = document.createDocumentFragment();
 
-    for (const result of results) {
+    for (const { doc, terms, totalContentHits } of results) {
         const li = document.createElement('li');
         li.className = 'search-result-item';
 
-        // Title line
         const titleDiv = document.createElement('div');
         titleDiv.className = 'search-result-title';
-        titleDiv.textContent = result.item.title;
+        titleDiv.innerHTML = highlightSafe(doc.title, terms);
 
-        // Preview snippet with highlighted matches
+        if (doc.categories && doc.categories.length) {
+            const metaSpan = document.createElement('span');
+            metaSpan.style.fontSize = '12px';
+            metaSpan.style.fontWeight = '400';
+            metaSpan.style.color = 'var(--secondary)';
+            metaSpan.textContent = doc.categories.join(' / ') + (totalContentHits > 0 ? ` · ${totalContentHits} 处` : '');
+            titleDiv.appendChild(metaSpan);
+        }
+
         const previewDiv = document.createElement('div');
         previewDiv.className = 'search-result-preview';
-
-        const content = result.item.content || '';
-        const { text: snippet, adjustedIndices } = getSnippet(content, result.matches, 150);
-        const highlighted = highlightMatches(snippet, adjustedIndices);
-        previewDiv.innerHTML = highlighted;
-
-        // Chevron icon
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('width', '24');
-        svg.setAttribute('height', '24');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round');
-        svg.setAttribute('stroke-linejoin', 'round');
-        svg.classList.add('feather', 'feather-chevrons-right');
-        svg.innerHTML = '<polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline>';
+        const snippets = buildSnippets(doc.content, terms, 2, 135);
+        previewDiv.innerHTML = snippets
+            .map((s) => `<div>${highlightSafe(s, terms)}</div>`)
+            .join('');
 
         const link = document.createElement('a');
         link.className = 'entry-link';
-        link.href = result.item.permalink;
-        link.setAttribute('aria-label', result.item.title);
+        link.href = doc.permalink;
+        link.setAttribute('aria-label', doc.title);
 
         li.appendChild(titleDiv);
         li.appendChild(previewDiv);
-        li.appendChild(svg);
         li.appendChild(link);
         fragment.appendChild(li);
     }
 
-    resList.innerHTML = '';
     resList.appendChild(fragment);
     firstResult = resList.firstElementChild;
     lastResult = resList.lastElementChild;
 };
 
 const performSearch = () => {
-    if (!fuse) {
-        return;
-    }
+    if (!docs.length) return;
+    const query = sInput.value;
+    renderResults(searchDocs(query), query);
+};
 
-    const query = sInput.value.trim();
-    if (!query) {
-        renderResults([]);
-        return;
+const fetchIndex = async () => {
+    const candidates = ['../index.json', './index.json', '/my-blog/index.json', '/index.json'];
+    for (const url of candidates) {
+        try {
+            const res = await fetch(url);
+            if (res.ok) return await res.json();
+        } catch {}
     }
-
-    const searchOptions = params.fuseOpts?.limit ? { limit: params.fuseOpts.limit } : undefined;
-    const results = searchOptions ? fuse.search(query, searchOptions) : fuse.search(query);
-    renderResults(results);
+    throw new Error('Search index load failed');
 };
 
 const initSearch = async () => {
-    if (!sInput || !resList) {
-        return;
-    }
-
+    if (!sInput || !resList) return;
     sInput.disabled = false;
     sInput.focus();
 
     try {
-        const response = await fetch('../index.json');
-        if (!response.ok) {
-            throw new Error(`Search index load failed: ${response.status}`);
-        }
-
-        const data = await response.json();
-        if (data) {
-            fuse = new Fuse(data, buildFuseOptions());
+        const data = await fetchIndex();
+        if (Array.isArray(data)) {
+            docs = data.map((item) => {
+                const cats = Array.isArray(item.categories) ? item.categories : [];
+                const cleanContent = (item.content || '').replace(/\s+/g, ' ');
+                return {
+                    ...item,
+                    categories: cats,
+                    content: cleanContent,
+                    _title: (item.title || '').toLowerCase(),
+                    _cats: cats.join(' ').toLowerCase(),
+                    _content: cleanContent.toLowerCase()
+                };
+            });
+            if (sInput.value.trim()) performSearch();
         }
     } catch (error) {
         console.error(error);
@@ -259,13 +292,9 @@ const initSearch = async () => {
 };
 
 window.addEventListener('load', initSearch);
-
-sInput?.addEventListener('input', debounce(performSearch, 150));
-
+sInput?.addEventListener('input', debounce(performSearch, 100));
 sInput?.addEventListener('search', () => {
-    if (!sInput.value) {
-        reset();
-    }
+    if (!sInput.value) reset();
 });
 
 document.addEventListener('keydown', (event) => {
@@ -278,13 +307,10 @@ document.addEventListener('keydown', (event) => {
         return;
     }
 
-    if (!firstResult || !isInSearchBox) {
-        return;
-    }
+    if (!firstResult || !isInSearchBox) return;
 
     if (key === 'ArrowDown') {
         event.preventDefault();
-
         if (active === sInput) {
             setActiveResult(firstResult.querySelector('.entry-link'));
         } else if (active?.parentElement !== lastResult) {
@@ -292,13 +318,12 @@ document.addEventListener('keydown', (event) => {
         }
     } else if (key === 'ArrowUp') {
         event.preventDefault();
-
         if (active?.parentElement === firstResult) {
             setActiveResult(sInput);
         } else if (active !== sInput) {
             setActiveResult(active?.parentElement?.previousElementSibling?.querySelector('.entry-link'));
         }
-    } else if (key === 'ArrowRight') {
+    } else if (key === 'ArrowRight' || key === 'Enter') {
         if (active?.matches?.('.entry-link')) {
             active.click();
         }
