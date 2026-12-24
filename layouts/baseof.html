@@ -40,6 +40,7 @@
 
   // 页面加载：等页面完全加载后再打开帷幕
   function openCurtain() {
+    curtain.classList.remove('curtain-close');
     curtain.offsetHeight;
     requestAnimationFrame(function() {
       curtain.classList.add('curtain-open');
@@ -53,6 +54,12 @@
     // 保底：3s 后强制执行
     setTimeout(openCurtain, 3000);
   }
+  // 修复浏览器回退/前进（bfcache 恢复）时帘幕停在合起状态的问题
+  window.addEventListener('pageshow', function(e) {
+    if (e.persisted || curtain.classList.contains('curtain-close')) {
+      openCurtain();
+    }
+  });
 
   // 内部链接点击：帷幕落下 → 跳转
   document.addEventListener('click', function(e) {

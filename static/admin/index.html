@@ -323,7 +323,7 @@
     .meta-row-2 {
       margin-top: 10px;
       display: grid;
-      grid-template-columns: 1fr 1fr minmax(180px, 1fr);
+      grid-template-columns: 1fr minmax(180px, 1fr);
       gap: 10px;
       align-items: start;
     }
@@ -816,11 +816,6 @@
             <input class="input" id="categoriesInput" placeholder="数学, 字符串, 计算几何, 题解" />
             <div class="suggestions" id="categorySuggestions"></div>
           </div>
-          <div class="field">
-            <span class="field-label">标签 (tags，逗号分隔)</span>
-            <input class="input" id="tagsInput" placeholder="NTT, DP, 组合数学" />
-            <div class="suggestions" id="tagSuggestions"></div>
-          </div>
           <label class="field">
             <span class="field-label">Commit Message</span>
             <input class="input mono" id="commitInput" placeholder="留空则自动生成" />
@@ -1106,10 +1101,8 @@ $$
     nowBtn: $('nowBtn'),
     draftInput: $('draftInput'),
     categoriesInput: $('categoriesInput'),
-    tagsInput: $('tagsInput'),
     commitInput: $('commitInput'),
     categorySuggestions: $('categorySuggestions'),
-    tagSuggestions: $('tagSuggestions'),
     templateSelect: $('templateSelect'),
     uploadImgBtn: $('uploadImgBtn'),
     imgFileInput: $('imgFileInput'),
@@ -1246,8 +1239,7 @@ $$
       title: '',
       date: formatLocalISO(),
       draft: false,
-      categories: [],
-      tags: []
+      categories: []
     };
     const extraLines = [];
     let body = normalized;
@@ -1270,7 +1262,6 @@ $$
         else if (key === 'date') meta.date = unquoteTomlString(rhs);
         else if (key === 'draft') meta.draft = rhs === 'true';
         else if (key === 'categories') meta.categories = parseTomlStringArray(rhs);
-        else if (key === 'tags') meta.tags = parseTomlStringArray(rhs);
         else extraLines.push(line);
       }
     }
@@ -1283,7 +1274,6 @@ $$
     const date = el.dateInput.value.trim() || formatLocalISO();
     const draft = el.draftInput.checked;
     const categories = splitList(el.categoriesInput.value);
-    const tags = splitList(el.tagsInput.value);
     const body = el.editor.value.replace(/\r\n/g, '\n');
 
     const lines = [
@@ -1295,9 +1285,6 @@ $$
 
     if (categories.length) {
       lines.push(`categories = [${categories.map(escapeTomlBasicString).join(', ')}]`);
-    }
-    if (tags.length) {
-      lines.push(`tags = [${tags.map(escapeTomlBasicString).join(', ')}]`);
     }
     for (const extra of state.extraTomlLines) {
       lines.push(extra);
@@ -1411,7 +1398,6 @@ $$
         if (!data || !data.content) continue;
         const { meta } = parsePost(base64ToUtf8(data.content));
         meta.categories.forEach((c) => state.knownCategories.add(c));
-        meta.tags.forEach((t) => state.knownTags.add(t));
       } catch {}
     }
     renderSuggestions();
@@ -1434,12 +1420,10 @@ $$
       el.dateInput.value = meta.date;
       el.draftInput.checked = meta.draft;
       el.categoriesInput.value = meta.categories.join(', ');
-      el.tagsInput.value = meta.tags.join(', ');
       el.commitInput.value = '';
       el.editor.value = body;
 
       meta.categories.forEach((c) => state.knownCategories.add(c));
-      meta.tags.forEach((t) => state.knownTags.add(t));
       renderSuggestions();
 
       el.modeBadge.textContent = `编辑中：${file.name}`;
@@ -1465,7 +1449,6 @@ $$
     el.dateInput.value = formatLocalISO();
     el.draftInput.checked = false;
     el.categoriesInput.value = '';
-    el.tagsInput.value = '';
     el.commitInput.value = '';
     el.editor.value = '';
 
@@ -1683,16 +1666,6 @@ $$
       btn.addEventListener('click', () => appendChipValue(el.categoriesInput, cat));
       el.categorySuggestions.appendChild(btn);
     });
-
-    el.tagSuggestions.innerHTML = '';
-    [...state.knownTags].sort().slice(0, 18).forEach((tag) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip';
-      btn.textContent = tag;
-      btn.addEventListener('click', () => appendChipValue(el.tagsInput, tag));
-      el.tagSuggestions.appendChild(btn);
-    });
   }
 
   function protectMath(src) {
@@ -1743,8 +1716,6 @@ $$
     if (el.draftInput.checked) metaParts.push('草稿');
     const cats = splitList(el.categoriesInput.value);
     if (cats.length) metaParts.push(`分类: ${cats.join(' / ')}`);
-    const tags = splitList(el.tagsInput.value);
-    if (tags.length) metaParts.push(`标签: ${tags.map((t) => '#' + t).join(' ')}`);
     el.previewMeta.textContent = metaParts.join('  ·  ');
 
     const raw = el.editor.value;
@@ -1803,7 +1774,6 @@ $$
           date: el.dateInput.value,
           draft: el.draftInput.checked,
           categories: el.categoriesInput.value,
-          tags: el.tagsInput.value,
           body: el.editor.value,
           savedAt: Date.now()
         }));
@@ -1824,7 +1794,6 @@ $$
       el.dateInput.value = d.date || formatLocalISO();
       el.draftInput.checked = Boolean(d.draft);
       el.categoriesInput.value = d.categories || '';
-      el.tagsInput.value = d.tags || '';
       el.editor.value = d.body || '';
       el.draftSaveInfo.textContent = '已恢复上次未发布草稿';
       return true;
@@ -1965,7 +1934,7 @@ $$
     markDirty();
   });
 
-  for (const input of [el.titleInput, el.slugInput, el.dateInput, el.categoriesInput, el.tagsInput, el.editor]) {
+  for (const input of [el.titleInput, el.slugInput, el.dateInput, el.categoriesInput, el.editor]) {
     input.addEventListener('input', markDirty);
   }
   el.draftInput.addEventListener('change', markDirty);
